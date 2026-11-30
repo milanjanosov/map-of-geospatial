@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The map of geospatial data science and GeoAI, 2026</title>
+<meta name="description" content="An interactive knowledge graph of geospatial data science and GeoAI: 1,379 Wikipedia pages and the links between them, in 8 clusters. By Milan Janosov, The New Science of Maps.">
+<meta property="og:title" content="The map of geospatial data science and GeoAI, 2026">
+<meta property="og:description" content="1,379 Wikipedia pages and the links between them, in 8 clusters. Search it, zoom in, click any page.">
+<meta property="og:image" content="preview.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #0a0e17; --panel: #11151ccc; --line: #ffffff1f; --txt: #e8eaf0; --mute: #8a93a5; --acc: #4cc9f0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
+    font-family: Montserrat, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas.drag { cursor: grabbing; }
+  canvas.hot { cursor: pointer; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  #head { top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); padding: 14px 16px; width: min(400px, calc(100% - 28px)); }
+  #head h1 { margin: 0; font-size: 19px; line-height: 1.2; font-weight: 800; letter-spacing: -.01em; }
+  #head p { margin: 6px 0 10px; font-size: 12.5px; color: var(--mute); line-height: 1.4; }
+  #search { width: 100%; font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--line);
+    background: #0a0e17; color: var(--txt); outline: none; }
+  #search:focus { border-color: var(--acc); }
+  #hits { margin-top: 6px; max-height: 220px; overflow-y: auto; }
+  #hits button { display: block; width: 100%; text-align: left; font: inherit; font-size: 13px; color: var(--txt);
+    background: none; border: 0; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+  #hits button:hover, #hits button:focus-visible { background: #ffffff12; outline: none; }
+  #hits i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+  #legend { left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom)); padding: 10px 12px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; width: min(440px, calc(100% - 28px)); }
+  #legend button { display: flex; align-items: center; gap: 8px; font: inherit; font-size: 12px; font-weight: 600; color: var(--txt);
+    background: none; border: 0; padding: 4px 2px; cursor: pointer; text-align: left; opacity: 1; }
+  #legend button.off { opacity: .35; }
+  #legend i { flex: none; width: 18px; height: 9px; border-radius: 5px; }
+  #info { top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); width: min(300px, calc(100% - 28px));
+    padding: 14px 16px; display: none; }
+  #info.show { display: block; }
+  #info .k { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+  #info h2 { margin: 6px 26px 8px 0; font-size: 17px; line-height: 1.25; }
+  #info dl { margin: 0 0 10px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 12.5px; }
+  #info dt { color: var(--mute); } #info dd { margin: 0; }
+  #info a { color: var(--acc); font-size: 13px; font-weight: 600; text-decoration: none; }
+  #info a:hover { text-decoration: underline; }
+  #info .x { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border: 0; border-radius: 50%;
+    background: none; color: var(--mute); font-size: 18px; cursor: pointer; }
+  footer { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
+    text-align: right; font-size: 11px; color: var(--mute); max-width: 340px; line-height: 1.45; }
+  footer a { color: var(--mute); }
+  #tip { position: fixed; pointer-events: none; padding: 5px 9px; border-radius: 7px; background: #000c; font-size: 12.5px;
+    font-weight: 600; white-space: nowrap; display: none; z-index: 5; }
+  @media (max-width: 760px) {
+    #head { padding: 11px 12px; } #head h1 { font-size: 16px; } #head p { display: none; }
+    #legend { grid-template-columns: 1fr 1fr; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); }
+    #legend button { font-size: 11px; }
+    footer { left: 14px; right: 14px; text-align: center; max-width: none; }
+    #info { top: auto; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); z-index: 4; width: calc(100% - 28px); }
+  }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Network map of geospatial data science and GeoAI Wikipedia pages"></canvas>
+<div id="tip"></div>
+
+<section id="head" class="panel">
+  <h1>The map of geospatial data science and GeoAI, 2026</h1>
+  <p>1,379 Wikipedia pages and the links between them. Node size = pageviews over the last 12 months; colour = cluster. Drag to pan, scroll or pinch to zoom, click a page for details.</p>
+  <input id="search" type="search" placeholder="Search a page, e.g. QGIS, lidar, H3..." autocomplete="off" aria-label="Search pages">
+  <div id="hits" role="listbox"></div>
+</section>
+
+<section id="info" class="panel" aria-live="polite">
+  <button class="x" type="button" aria-label="Close">&times;</button>
+  <div class="k" id="i-k"></div>
+  <h2 id="i-t"></h2>
+  <dl>
+    <dt>Type</dt><dd id="i-ty"></dd>
+    <dt>Pageviews</dt><dd id="i-v"></dd>
+    <dt>Linked pages</dt><dd id="i-d"></dd>
+  </dl>
+  <a id="i-a" href="#" target="_blank" rel="noopener">Open on Wikipedia &rarr;</a>
+</section>
+
+<section id="legend" class="panel" aria-label="Clusters (click to focus)"></section>
+
+<footer>
+  English Wikipedia hyperlinks, snapshot 25 Nov 2026; pageviews Nov 2025 - Oct 2026.
+  Built by Milan Janosov, <a href="https://milanjanosov.substack.com" target="_blank" rel="noopener">The New Science of Maps</a>.
+</footer>
+
+<script src="app.js?v=3"></script>
+<script src="capture.js?v=1"></script>
+</body>
+</html>
